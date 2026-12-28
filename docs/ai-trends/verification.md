@@ -68,12 +68,14 @@ Cron registration:
   `시간별 AI 트렌드 수집` on `0 * * * *`.
 - `hermes cron list --all` shows the daily job `6b96123e2af9` named
   `일간 AI 트렌드 보고` on `0 8 * * *`.
-- `hermes cron list --all` shows the weekly job `f612ac984202` named
-  `주간 AI 트렌드 보고` on `0 9 * * 1`.
-- All three jobs are enabled, non-duplicated, `no_agent=true`, and
+- The schedules above are public template defaults. On the VM, check
+  `hermes -p research-curator cron list --all` for Daily at 08:15 KST.
+- Neither the root nor the report profile has an enabled AI Trends Weekly
+  job. A paused entry and past weekly reports are expected, not failures.
+- Collection and Daily are enabled, non-duplicated, `no_agent=true`, and
   `deliver=local`.
-- The registered scripts are `ai-trends-hourly-collector.sh`,
-  `ai-trends-daily.sh`, and `ai-trends-weekly.sh` under `$HERMES_HOME/scripts/`.
+- The active collection and report scripts are `ai-trends-hourly-collector.sh`
+  and `ai-trends-daily.sh` in their respective profiles.
 - `hermes cron run <job-id>` can trigger a controlled test run.
 - `hermes cron pause <job-id>` and `hermes cron resume <job-id>` work as
   expected.

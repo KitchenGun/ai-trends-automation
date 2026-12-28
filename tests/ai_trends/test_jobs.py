@@ -6,7 +6,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 DAILY_JOB = ROOT / "jobs" / "daily" / "daily_ai_agent_trend_collector.yaml"
 HOURLY_JOB = ROOT / "jobs" / "hourly" / "hourly_ai_agent_trend_collector.yaml"
-WEEKLY_JOB = ROOT / "jobs" / "weekly" / "weekly_ai_agent_trend_digest.yaml"
 X_RSS_ENV_NAMES = {
     "AI_TRENDS_X_RSS_FEEDS_JSON",
     "AI_TRENDS_X_RSS_FEEDS_FILE",
@@ -57,21 +56,22 @@ def test_hourly_job_yaml_parses_and_declares_schedule_env_outputs_and_failure_po
     assert "다음 시간별 실행에서 재시도" in job["failure_policy"]["on_spreadsheet_failure"]
 
 
-def test_weekly_job_yaml_parses_and_declares_schedule_env_outputs_and_failure_policy() -> None:
-    job = _load_job(WEEKLY_JOB)
+def _job_yaml_paths() -> list[Path]:
+    return sorted(path for path in (ROOT / "jobs").rglob("*") if path.suffix in {".yaml", ".yml"})
 
-    assert job["name"] == "weekly_ai_agent_trend_digest"
-    assert job["schedule"]["cron"] == "0 9 * * 1"
-    assert job["schedule"]["timezone_env"] == "HERMES_TIMEZONE"
-    assert set(job["env"]) == REQUIRED_ENV_NAMES
-    assert job["outputs"] == ["weekly_digest", "discord_weekly_summary"]
-    assert job["failure_policy"]["spreadsheet_before_discord"] is True
-    assert "Discord 전송 전에 중단" in job["failure_policy"]["on_spreadsheet_failure"]
-    assert "Discord 전송 실패" in job["failure_policy"]["on_discord_failure"]
+
+def test_no_job_yaml_registers_weekly_digest() -> None:
+    for path in _job_yaml_paths():
+        job = _load_job(path)
+        assert job.get("name") != "weekly_ai_agent_trend_digest", path
+        assert "ai_trends.weekly" not in job.get("entrypoint", ""), path
+        assert Path(job.get("script", "")).name != "ai-trends-weekly.sh", path
+        assert "weekly_digest" not in job.get("outputs", []), path
+        assert "discord_weekly_summary" not in job.get("outputs", []), path
 
 
 def test_job_yaml_does_not_commit_secret_values_or_local_paths() -> None:
-    combined = DAILY_JOB.read_text(encoding="utf-8") + HOURLY_JOB.read_text(encoding="utf-8") + WEEKLY_JOB.read_text(encoding="utf-8")
+    combined = "\n".join(path.read_text(encoding="utf-8") for path in _job_yaml_paths())
     forbidden_fragments = [
         "discord.com" + "/api/" + "webhooks",
         "discordapp.com" + "/api/" + "webhooks",
